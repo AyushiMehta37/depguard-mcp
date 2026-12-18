@@ -8,7 +8,8 @@ What DepGuard does not do, or does only partly. Each item says what happens inst
 - **Not read yet:** `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`, conda environment files. A Poetry project with PEP 621 metadata is resolved from `pyproject.toml` as if it had no lock.
 - **One requirements file.** The first of `requirements.txt`, `requirements/base.txt`, `requirements/main.txt`, else the first `requirements*.txt` alphabetically. Other files are resolved only if it includes them with `-r`.
 - **Freeze-style files** (every package pinned, as `pip freeze` writes) cannot say which packages you chose and which came along, so every pinned line counts as direct.
-- **Ignored lines:** `-e` editable installs, `-c` constraint files and direct URL requirements are reported as warnings and left out of resolution.
+- **Constraint files** (`-c`) are applied: their pins hold like other pins, can be freed when uv names them in a conflict, and edits to them are reported against the constraint file.
+- **Ignored lines:** `-e` editable installs and direct URL requirements are reported as warnings and left out of resolution.
 - **When both pyproject.toml and requirements.txt exist without uv.lock**, requirements.txt drives resolution.
 - **uv workspaces and path sources** are resolved from a filtered copy of the whole project tree. Path dependencies that point outside the project fail to resolve.
 
@@ -23,8 +24,9 @@ What DepGuard does not do, or does only partly. Each item says what happens inst
 
 - **Static only.** Both releases are parsed, never imported. Not covered: C extensions and stub-less compiled modules, names created at runtime, `__getattr__` modules (reported with low confidence), behaviour changes with the same signature, changed defaults, changed return types.
 - **Your code:** usages are found through imports and attribute chains on imported names. Methods called on instances (`client.close()` where `client = Client()`) are not tracked without type inference. Only `.py` files under the project root are scanned (up to 5,000 files, skipping venvs, build output and dot-directories).
+- **Deprecations** count only when the new version warns unconditionally at the top of the function, and only if the old version did not already. Warnings inside an `if` (one deprecated parameter) are not reported.
 - **Inherited members:** a member missing from a class that has base classes is not reported, because it may be inherited.
-- **Changelogs:** read only when package metadata links one. Lines are matched by keyword and symbol name, so they are hints, not proof. GitHub release pages rendered by JavaScript may return little text.
+- **Changelogs:** read only when package metadata links one. When the changelog has version headings, only releases after the current version up to the target are searched; otherwise the whole text is searched and a warning says so. Lines are matched by keyword and symbol name (the package's own name is ignored), so they are hints, not proof. GitHub release pages rendered by JavaScript may return little text.
 
 ## Validation
 

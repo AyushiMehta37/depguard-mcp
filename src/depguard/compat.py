@@ -60,6 +60,18 @@ def simulate(
         raise DepGuardError("Give at least one package to upgrade.")
     base = _require_baseline(project)
     warnings = list(project.warnings) + resolver.drift(project, base)
+    # "Newest allowed" means nothing for an exact pin: the pin is what is allowed. Use the
+    # latest release instead, so the answer says what moving the pin would take.
+    for name, version in list(upgrades.items()):
+        pins = [d for d in project.declared(name) if d.exact_pin]
+        if version is None and pins and pypi is not None:
+            latest = pypi.latest(name)
+            if latest and latest != pins[0].exact_pin:
+                upgrades[name] = latest
+                warnings.append(
+                    f"{name} is pinned to {pins[0].exact_pin} in {pins[0].source}; checking the "
+                    f"latest release, {latest}."
+                )
     for name in upgrades:
         if name not in base.pins:
             warnings.append(f"{name} is not currently installed; it will be added.")
@@ -322,8 +334,9 @@ def find_compatible(
 
     declared = project.declared(name)
     within = None
-    if declared and declared[0].specifier and not declared[0].specifier.startswith("@"):
-        spec = SpecifierSet(declared[0].specifier)
+    specs = [d.specifier for d in declared if d.specifier and not d.specifier.startswith("@")]
+    if specs:  # every declaration and constraint line must allow it
+        spec = SpecifierSet(",".join(specs))
         allowed = [v for v in versions if v in spec]
         within = str(allowed[-1]) if allowed else None
 

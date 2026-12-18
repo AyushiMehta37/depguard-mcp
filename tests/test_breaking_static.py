@@ -66,10 +66,48 @@ def test_compare_finds_removals_and_signature_changes(tmp_path):
     assert any("verify" in f.detail for f in findings if f.symbol == "lib.core.Client.get")
 
 
+def test_kwargs_swallowed_by_old_varkw(tmp_path):
+    old = {"q/__init__.py": "def Query(default=None, **extra):\n    pass\n"}
+    new = {"q/__init__.py": "def Query(default=None, *, alias=None):\n    pass\n"}
+    old_idx, _ = breaking.index_distribution(_wheel(tmp_path / "q-1.whl", old))
+    new_idx, _ = breaking.index_distribution(_wheel(tmp_path / "q-2.whl", new))
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "api.py").write_text("from q import Query\nQuery(None, example=1, alias='a')\n")
+    usages, _ = breaking.scan_usages(proj, ["q"])
+    findings, _ = breaking.compare(old_idx, new_idx, usages, ("a", "b"))
+    details = [f.detail for f in findings if f.kind == "signature_change"]
+    assert len(details) == 1 and "'example'" in details[0] and "**kwargs" in details[0]
+
+
+def test_conditional_warning_is_not_whole_deprecation():
+    src = (
+        "import warnings\n"
+        "def create(url, strategy=None):\n"
+        "    if strategy:\n"
+        "        warnings.warn('strategy is deprecated', DeprecationWarning)\n"
+        "def old():\n"
+        "    warnings.warn('use new', DeprecationWarning)\n"
+    )
+    mod = breaking.index_module(src)
+    assert not mod.names["create"].deprecated and mod.names["old"].deprecated
+
+
 def test_changelog_mentions():
-    text = "<li>Removed <code>url_quote</code>; use urllib</li>\n<li>Fixed a bug</li>"
-    mentions = breaking.changelog_mentions(text, {"werkzeug.urls.url_quote"})
-    assert len(mentions) == 1 and mentions[0].matched == "url_quote"
+    text = (
+        "<h2>Version 3.1.0</h2>\n<li>Removed <code>url_unquote</code></li>\n"
+        "<h2>Version 3.0.0</h2>\n<li>Removed <code>url_quote</code>; use urllib</li>\n"
+        "<li>Fixed a bug in Werkzeug</li>\n"
+        "<h2>Version 2.3.0</h2>\n<li>Deprecated <code>url_encode</code></li>\n"
+    )
+    symbols = {"werkzeug.urls.url_quote", "werkzeug.urls.url_unquote", "werkzeug.urls.url_encode"}
+    mentions, scoped = breaking.changelog_mentions(
+        text, symbols, "2.3.0", "3.0.0", ignore={"werkzeug"}
+    )
+    assert scoped
+    assert [m.matched for m in mentions] == ["url_quote"]
+    unscoped, scoped = breaking.changelog_mentions("Removed url_quote", symbols)
+    assert not scoped and len(unscoped) == 1
 
 
 def test_changelog_url_rewrites_github_blob():

@@ -17,6 +17,7 @@ def scan(project: Project, pypi: PyPI | None, check_outdated: bool = True) -> Sc
     declared = {}
     for dep in project.direct:
         declared.setdefault(dep.name, dep)
+    constrained = {c.name: c for c in project.constraints}
     latest = _latest_map(sorted(base.pins), pypi) if (check_outdated and pypi) else {}
     packages: list[Package] = []
     for name in sorted(base.pins):
@@ -35,7 +36,7 @@ def scan(project: Project, pypi: PyPI | None, check_outdated: bool = True) -> Sc
                 name=name,
                 version=version,
                 direct=dep is not None,
-                declared=(dep.specifier or "(any)") if dep else None,
+                declared=_declared_text(dep, constrained.get(name)),
                 source=dep.source if dep else None,
                 group=dep.group if dep else None,
                 latest=new,
@@ -90,3 +91,11 @@ def scan(project: Project, pypi: PyPI | None, check_outdated: bool = True) -> Sc
         warnings=warnings,
         evidence=evidence,
     )
+
+
+def _declared_text(dep, con) -> str | None:
+    text = (dep.specifier or "(any)") if dep else None
+    if con is not None:
+        pinned = f"constraint {con.specifier} ({con.source})"
+        text = f"{text}; {pinned}" if text else pinned
+    return text

@@ -372,7 +372,7 @@ def _resolve_with_relaxation(
 
     This gives the smallest set of moved pins that uv can find, and records why each moved.
     """
-    pinned = {d.name for d in project.direct if d.exact_pin} - set(upgrades)
+    pinned = {d.name for d in project.direct + project.constraints if d.exact_pin} - set(upgrades)
     relaxed: set[str] = set()
     outcome: Outcome | None = None
     for _ in range(_MAX_RELAX_ROUNDS):
@@ -438,6 +438,28 @@ def _resolve_compile(
     )
     constraints = [f"{n}=={v}" for n, v in upgrades.items() if v and n not in declared]
     constraints += [f"{n}=={v}" for n, v in held.items()]
+    for con in project.constraints:  # lines from the project's own -c files
+        forced = upgrades.get(con.name)
+        if forced:
+            if not _version_allowed(con.specifier or ">=0", forced):
+                edits.append(
+                    ManifestEdit(
+                        file=con.source,
+                        package=con.name,
+                        current=con.raw,
+                        required=_req_string(
+                            con.name,
+                            [],
+                            f"=={forced}" if con.exact_pin else f">={forced}",
+                            con.marker,
+                        ),
+                        reason=f"constraint '{con.specifier}' does not allow {forced}",
+                    )
+                )
+            continue
+        if (con.exact_pin and con.name in relaxed) or con.name in held:
+            continue
+        constraints.append(_req_string(con.name, [], con.specifier, con.marker))
 
     py = python_version or min_python(project.requires_python)
     args = [
@@ -492,6 +514,18 @@ def _resolve_compile(
                             reason="requested upgrade",
                         )
                     )
+            for con in project.constraints:
+                after = res.pins.get(con.name)
+                if con.exact_pin and after and after != con.exact_pin and con.name not in upgrades:
+                    res.manifest_edits.append(
+                        ManifestEdit(
+                            file=con.source,
+                            package=con.name,
+                            current=con.raw,
+                            required=_req_string(con.name, [], f"=={after}", con.marker),
+                            reason="constraint pin must move for the requested upgrade",
+                        )
+                    )
         return res
 
     return _finish(result, project, edits, parse)
@@ -529,7 +563,7 @@ def parse_compiled(text: str) -> Resolution:
 def drift(project: Project, base: Resolution) -> list[str]:
     """Pins in the manifest that the resolver could not keep (an inconsistent manifest)."""
     out = []
-    for dep in project.direct:
+    for dep in project.direct + project.constraints:
         pin = dep.exact_pin
         got = base.pins.get(dep.name)
         if pin and got and pin != got and (project.kind != "pyproject" or dep.group == "main"):

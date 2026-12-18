@@ -138,3 +138,22 @@ def test_cache_hit(fixture_copy, settings):
     again = compat.simulate(p, {"flask": "3.0.0"}, get_pypi())
     assert get_cache().hits > hits
     assert "cached" in again.evidence[0].detail
+
+
+def test_constraint_pins_hold_and_move_only_when_needed(fixture_copy):
+    p = project.load(fixture_copy("req_constraints"))
+    base = resolver.baseline(p)
+    assert base.pins["fastapi"] == "0.110.0" and base.pins["pydantic"] == "2.6.4"
+    result = compat.simulate(p, {"fastapi": "0.115.0"}, get_pypi())
+    assert result.compatibility.dependency == "compatible"
+    edit = next(e for e in result.manifest_edits if e.package == "fastapi")
+    assert edit.file == "requirements/constraints.txt" and edit.required == "fastapi==0.115.0"
+    held = compat.simulate(p, {"fastapi": "0.115.0"}, get_pypi(), hold_others=True)
+    assert held.compatibility.dependency in {"compatible", "conflict"}
+
+
+def test_pinned_package_without_version_checks_latest(fixture_copy):
+    p = project.load(fixture_copy("req_constraints"))
+    result = compat.simulate(p, {"fastapi": None}, get_pypi())
+    assert result.requested["fastapi"] not in (None, "0.110.0")
+    assert any("pinned to 0.110.0" in w for w in result.warnings)

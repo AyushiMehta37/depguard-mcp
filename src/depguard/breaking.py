@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from packaging.utils import canonicalize_name
+from packaging.version import InvalidVersion, Version
 
 from .errors import DepGuardError
 from .models import (
@@ -88,14 +89,11 @@ def _deprecated(node: ast.AST) -> bool:
         name = target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", "")
         if "deprecat" in name.lower():
             return True
-    body = getattr(node, "body", [])
-    # Only look at the function's own top-level statements, not nested functions.
-    for stmt in body[:6]:
-        for sub in ast.walk(stmt):
-            if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                break
-            if _is_deprecation_call(sub):
-                return True
+    # Only an unconditional warning near the top counts. A warning inside an `if` usually
+    # deprecates one parameter or one usage, not the whole function.
+    for stmt in getattr(node, "body", [])[:6]:
+        if isinstance(stmt, ast.Expr) and _is_deprecation_call(stmt.value):
+            return True
     return False
 
 
@@ -499,14 +497,13 @@ def compare(
         if new_member == "unknown":
             continue
         if isinstance(new_member, Member) and isinstance(old_member, Member):
-            if new_member.deprecated and use.symbol:
+            if new_member.deprecated and not old_member.deprecated:
                 add(
                     "deprecated",
                     target,
                     "low",
                     "medium",
-                    f"{target} emits a deprecation warning in the new version"
-                    + ("" if not old_member.deprecated else " (already deprecated before)"),
+                    f"{target} is newly deprecated in the new version",
                     use,
                     [Evidence(source="wheel", detail="deprecation marker", ref=new_ref)],
                 )
@@ -535,8 +532,15 @@ def compare(
 def _signature_problems(old: Member, new: Member, use: ProjectUsage) -> list[str]:
     problems = []
     for kw in use.kwargs:
-        if kw in old.params and kw not in new.params and not new.varkw:
+        if kw in new.params or new.varkw:
+            continue
+        if kw in old.params:
             problems.append(f"keyword argument '{kw}' is no longer accepted")
+        elif old.varkw:
+            problems.append(
+                f"keyword argument '{kw}' was accepted through **kwargs before; the new version "
+                "has no **kwargs and no parameter of that name"
+            )
     if (
         use.positional > new.positional
         and not new.varargs
@@ -580,13 +584,49 @@ def changelog_url(meta: dict[str, Any]) -> str | None:
     return None
 
 
-def changelog_mentions(text: str, symbols: set[str]) -> list[ChangelogMention]:
+_HEADING_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+)?(?:[abrc]+\d+)?)(?![\w.])")
+
+
+def _section_version(line: str) -> Version | None:
+    """The version a changelog heading names (short line with a version number), if any."""
+    if len(line) > 80:
+        return None
+    m = _HEADING_VERSION.search(line)
+    if not m:
+        return None
+    try:
+        return Version(m.group(1))
+    except InvalidVersion:
+        return None
+
+
+def changelog_mentions(
+    text: str,
+    symbols: set[str],
+    from_version: str | None = None,
+    to_version: str | None = None,
+    ignore: set[str] | None = None,
+) -> tuple[list[ChangelogMention], bool]:
+    """Breaking-sounding lines that name a used symbol, limited to releases after
+    from_version up to to_version when the changelog has version headings.
+    Returns the mentions and whether the scan was limited to that range."""
     text = _TAGS.sub(" ", text)
+    ignore = {x.lower() for x in (ignore or set())}
     leaves = {s.split(".")[-1] for s in symbols}
-    leaves = {x for x in leaves if len(x) >= 4}
+    leaves = {x for x in leaves if len(x) >= 4 and x.lower() not in ignore}
+    lines = [" ".join(raw.split()) for raw in text.splitlines()]
+    lo = Version(from_version) if from_version else None
+    hi = Version(to_version) if to_version else None
+    sections = [_section_version(line) for line in lines]
+    scoped = bool(lo and hi and any(v is not None and lo < v <= hi for v in sections))
+    current: Version | None = None
     out: list[ChangelogMention] = []
-    for line in text.splitlines():
-        line = " ".join(line.split())
+    for line, heading in zip(lines, sections, strict=True):
+        if heading is not None:
+            current = heading
+            continue
+        if scoped and (current is None or not (lo < current <= hi)):
+            continue
         if not line or not _BREAKING_WORDS.search(line):
             continue
         for leaf in leaves:
@@ -595,7 +635,7 @@ def changelog_mentions(text: str, symbols: set[str]) -> list[ChangelogMention]:
                 break
         if len(out) >= 20:
             break
-    return out
+    return out, scoped
 
 
 # ---------------------------------------------------------------- entry point
@@ -647,7 +687,18 @@ def analyze(
     url = changelog_url(pypi.version_info(name, to_version)) or changelog_url(pypi.project(name))
     if url and usages:
         try:
-            mentions = changelog_mentions(pypi.fetch_text(url), {u.symbol for u in usages})
+            mentions, scoped = changelog_mentions(
+                pypi.fetch_text(url),
+                {u.symbol for u in usages},
+                from_version,
+                to_version,
+                ignore={name, *import_names},
+            )
+            if not scoped:
+                warnings.append(
+                    "Changelog has no version headings DepGuard could read; mentions may come "
+                    "from any release."
+                )
         except DepGuardError as exc:
             warnings.append(f"Changelog not read: {exc}")
     elif not url:

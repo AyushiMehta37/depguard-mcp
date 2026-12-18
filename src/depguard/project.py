@@ -61,13 +61,15 @@ class Project:
     requirements_file: Path | None = None
     pyproject: dict[str, Any] | None = None
     warnings: list[str] = field(default_factory=list)
+    constraints: list[DirectDep] = field(default_factory=list)  # from -c files
 
     def direct_names(self) -> set[str]:
         return {d.name for d in self.direct}
 
     def declared(self, name: str) -> list[DirectDep]:
+        """Declarations and constraint-file lines for a package."""
         name = canonicalize_name(name)
-        return [d for d in self.direct if d.name == name]
+        return [d for d in self.direct + self.constraints if d.name == name]
 
     def file_bytes(self) -> dict[str, bytes]:
         """Content of every dependency file, used for cache keys."""
@@ -101,9 +103,10 @@ def _option_value(line: str) -> str:
 
 
 def parse_requirements_file(
-    path: Path, root: Path, seen: set[Path] | None = None
+    path: Path, root: Path, seen: set[Path] | None = None, group: str = "requirements"
 ) -> tuple[list[DirectDep], list[str], list[Path]]:
-    """Parse a pip requirements file, following -r includes inside the project."""
+    """Parse a pip requirements file, following -r includes and -c constraint files inside the
+    project. Lines from constraint files get group "constraint"."""
     seen = seen or set()
     real = path.resolve()
     if real in seen:
@@ -123,20 +126,22 @@ def parse_requirements_file(
         buffer = ""
         if not line or line.startswith("#"):
             continue
-        if line.startswith(("-r", "--requirement")):
+        if line.startswith(("-r", "--requirement", "-c", "--constraint")):
+            is_constraint = line.startswith(("-c", "--constraint"))
             target = _option_value(line)
             inc = (real.parent / target.strip()).resolve()
             if not inc.is_relative_to(root):
                 warnings.append(f"{rel}:{number}: include {target} is outside the project; skipped")
                 continue
             if inc.exists():
-                d, w, f = parse_requirements_file(inc, root, seen)
+                d, w, f = parse_requirements_file(
+                    inc, root, seen, "constraint" if is_constraint else group
+                )
                 deps += d
                 warnings += w
                 files += f
-            continue
-        if line.startswith(("-c ", "--constraint")):
-            warnings.append(f"{rel}:{number}: constraint files are not applied yet: {line}")
+            else:
+                warnings.append(f"{rel}:{number}: {target} does not exist; skipped")
             continue
         if line.startswith("-"):
             if line.startswith(("-e ", "--editable")):
@@ -147,7 +152,7 @@ def parse_requirements_file(
                 warnings.append(f"{rel}:{number}: option ignored: {line.split()[0]}")
             continue
         line = line.split(" --hash", 1)[0].strip()
-        dep = _parse_requirement(line, rel, "requirements", number)
+        dep = _parse_requirement(line, rel, group, number)
         if dep is None:
             warnings.append(f"{rel}:{number}: could not parse '{line}'")
         else:
@@ -268,10 +273,20 @@ def load(root: Path) -> Project:
         )
 
     if req_path is not None:
-        req_deps, w, req_files = parse_requirements_file(req_path, root)
+        all_deps, w, req_files = parse_requirements_file(req_path, root)
         warnings += w
         files += [str(f.relative_to(root)) for f in req_files]
-        locked = {d.name: LockedPackage(d.name, d.exact_pin, []) for d in req_deps if d.exact_pin}
+        req_deps = [d for d in all_deps if d.group != "constraint"]
+        constraints = [d for d in all_deps if d.group == "constraint"]
+        locked = {d.name: LockedPackage(d.name, d.exact_pin, []) for d in all_deps if d.exact_pin}
+        unpinned = [d.name for d in req_deps if not d.exact_pin and d.name not in locked]
+        if unpinned:
+            warnings.append(
+                f"{len(unpinned)} requirement(s) are ranges with no lock or pin "
+                f"({', '.join(unpinned[:6])}{'...' if len(unpinned) > 6 else ''}): the baseline is "
+                "today's newest allowed versions, which may differ from what is deployed. "
+                "'Outdated' is measured against that baseline."
+            )
         if py_deps:
             warnings.append(
                 "Both pyproject.toml and a requirements file exist; resolution uses "
@@ -288,6 +303,7 @@ def load(root: Path) -> Project:
             requirements_file=req_path,
             pyproject=pyproject,
             warnings=warnings,
+            constraints=constraints,
         )
 
     if pyproject is not None and pyproject.get("project"):

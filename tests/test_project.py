@@ -81,3 +81,21 @@ def test_bump_kind():
     assert bump_kind("1.2.3", "1.2.4") == "patch"
     assert bump_kind("1.2.3", "1.3.0") == "minor"
     assert bump_kind("1.2.3", "2.0.0") == "major"
+
+
+def test_constraint_files(tmp_path):
+    (tmp_path / "requirements").mkdir()
+    (tmp_path / "requirements" / "constraints.txt").write_text("fastapi==0.110.0\nruff==0.5.0\n")
+    (tmp_path / "requirements" / "base.txt").write_text(
+        "-c constraints.txt\nfastapi>=0.100\nhttpx>=0.27\n"
+    )
+    p = project.load(tmp_path)
+    assert {d.name for d in p.direct} == {"fastapi", "httpx"}
+    assert {c.name: c.exact_pin for c in p.constraints} == {"fastapi": "0.110.0", "ruff": "0.5.0"}
+    assert p.locked["fastapi"].version == "0.110.0"
+    assert [d.source for d in p.declared("fastapi")] == [
+        "requirements/base.txt",
+        "requirements/constraints.txt",
+    ]
+    assert any("httpx" in w and "ranges" in w for w in p.warnings)
+    assert "requirements/constraints.txt" in p.files
