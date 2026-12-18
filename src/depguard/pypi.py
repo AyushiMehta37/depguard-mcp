@@ -39,7 +39,9 @@ class PyPI:
             self._client = httpx.Client(
                 timeout=self.timeout,
                 follow_redirects=True,
-                headers={"User-Agent": "depguard-mcp (+https://github.com/AyushiMehta37/depguard-mcp)"},
+                headers={
+                    "User-Agent": "depguard-mcp (+https://github.com/AyushiMehta37/depguard-mcp)"
+                },
             )
         return self._client
 
