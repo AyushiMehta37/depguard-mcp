@@ -1,0 +1,68 @@
+{
+  "summary": "Dependency-compatible. 3 package(s) change, 2 not requested: blinker - -> 1.9.0, flask 2.2.5 -> 3.0.0, werkzeug 2.2.3 -> 3.1.9.",
+  "requested": {
+    "flask": "3.0.0"
+  },
+  "compatibility": {
+    "dependency": "compatible",
+    "application": "untested",
+    "note": "Resolution succeeded. Application behaviour is not checked until check_breaking_changes or validate_upgrade runs."
+  },
+  "changes": [
+    {
+      "name": "blinker",
+      "before": null,
+      "after": "1.9.0",
+      "kind": "added",
+      "bump": null,
+      "requested": false
+    },
+    {
+      "name": "flask",
+      "before": "2.2.5",
+      "after": "3.0.0",
+      "kind": "upgrade",
+      "bump": "major",
+      "requested": true
+    },
+    {
+      "name": "werkzeug",
+      "before": "2.2.3",
+      "after": "3.1.9",
+      "kind": "upgrade",
+      "bump": "major",
+      "requested": false
+    }
+  ],
+  "unrequested_changes": 2,
+  "manifest_edits": [
+    {
+      "file": "requirements.txt",
+      "package": "flask",
+      "current": "flask==2.2.5",
+      "required": "flask==3.0.0",
+      "reason": "declared '==2.2.5' does not allow 3.0.0"
+    },
+    {
+      "file": "requirements.txt",
+      "package": "werkzeug",
+      "current": "werkzeug==2.2.3",
+      "required": "werkzeug==3.1.9",
+      "reason": "pin conflicts with the requested upgrade (named by uv), so it moves"
+    }
+  ],
+  "conflict": null,
+  "lockfile_preview": null,
+  "evidence": [
+    {
+      "source": "uv",
+      "detail": "resolved in 0.056s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    }
+  ],
+  "warnings": [],
+  "next_steps": [
+    "Major version change for flask, werkzeug: run check_breaking_changes.",
+    "Run validate_upgrade to compare test results before and after."
+  ]
+}

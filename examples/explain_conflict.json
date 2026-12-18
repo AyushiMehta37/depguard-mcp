@@ -1,0 +1,31 @@
+{
+  "summary": "urllib3==2.0.0 conflicts with: requests.",
+  "package": "urllib3",
+  "version": "2.0.0",
+  "conflict": true,
+  "blockers": [
+    {
+      "package": "requests",
+      "version": "2.29.0",
+      "requires": "urllib3<1.27,>=1.21.1",
+      "reason": "requests==2.29.0 allows only urllib3<1.27,>=1.21.1, which excludes 2.0.0"
+    }
+  ],
+  "suggestions": [
+    "Upgrade requests to 2.34.2 together with urllib3==2.0.0 (verified by uv); this needs 'requests>=2.28,<2.30' relaxed in requirements.txt.",
+    "Call find_compatible_versions('urllib3') for the newest version that resolves today."
+  ],
+  "derivation": "error: No solution found when resolving dependencies\n  cause: Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27.\n         And because you require urllib3==2.0.0, we can conclude that your requirements are unsatisfiable.",
+  "evidence": [
+    {
+      "source": "uv",
+      "detail": "resolved in 0.041s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "pypi",
+      "detail": "requests==2.29.0 allows only urllib3<1.27,>=1.21.1, which excludes 2.0.0",
+      "ref": "urllib3<1.27,>=1.21.1"
+    }
+  ]
+}

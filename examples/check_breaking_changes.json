@@ -1,0 +1,73 @@
+{
+  "summary": "1 breaking change(s) in werkzeug 2.2.3 -> 3.0.0 affect your code: werkzeug.urls.url_quote (removed_name, 2 use(s)). The changelog mentions 1 of the symbols you use.",
+  "package": "werkzeug",
+  "from_version": "2.2.3",
+  "to_version": "3.0.0",
+  "import_names": [
+    "werkzeug"
+  ],
+  "files_scanned": 1,
+  "usages_found": 2,
+  "unresolved_usages": 0,
+  "findings": [
+    {
+      "kind": "removed_name",
+      "symbol": "werkzeug.urls.url_quote",
+      "severity": "high",
+      "confidence": "high",
+      "detail": "werkzeug.urls.url_quote was removed",
+      "usages": [
+        {
+          "symbol": "werkzeug.urls.url_quote",
+          "location": "app.py:2"
+        },
+        {
+          "symbol": "werkzeug.urls.url_quote",
+          "location": "app.py:9"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "wheel",
+          "detail": "defined in werkzeug.urls",
+          "ref": "Werkzeug-2.2.3-py3-none-any.whl"
+        },
+        {
+          "source": "wheel",
+          "detail": "not defined in werkzeug.urls",
+          "ref": "werkzeug-3.0.0-py3-none-any.whl"
+        }
+      ]
+    }
+  ],
+  "changelog_url": "https://werkzeug.palletsprojects.com/changes/",
+  "changelog_mentions": [
+    {
+      "line": "from werkzeug.urls import url_quote . A deprecation warning will",
+      "matched": "url_quote"
+    }
+  ],
+  "compatibility": {
+    "dependency": "unknown",
+    "application": "risks_found",
+    "note": "Static analysis of both versions' source and your code. Dynamic access, C extensions and behaviour changes are not covered; run validate_upgrade to test."
+  },
+  "evidence": [
+    {
+      "source": "wheel",
+      "detail": "42 modules indexed",
+      "ref": "Werkzeug-2.2.3-py3-none-any.whl"
+    },
+    {
+      "source": "wheel",
+      "detail": "52 modules indexed",
+      "ref": "werkzeug-3.0.0-py3-none-any.whl"
+    },
+    {
+      "source": "ast",
+      "detail": "1 project files scanned, 2 uses of werkzeug",
+      "ref": null
+    }
+  ],
+  "warnings": []
+}

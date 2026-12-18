@@ -1,0 +1,62 @@
+{
+  "summary": "werkzeug 2.2.3 is required directly; 1 package(s) depend on it and it pulls in 1. Upgrading it can affect: flask.",
+  "node_count": 12,
+  "edge_count": 22,
+  "package": "werkzeug",
+  "version": "2.2.3",
+  "direct": true,
+  "dependents": [
+    "flask"
+  ],
+  "direct_dependents": [
+    "flask"
+  ],
+  "dependencies": [
+    "markupsafe"
+  ],
+  "direct_dependencies": [
+    "markupsafe"
+  ],
+  "paths": [
+    [
+      "flask",
+      "werkzeug"
+    ],
+    [
+      "werkzeug"
+    ]
+  ],
+  "constraints": [
+    {
+      "parent": "<project> (requirements.txt)",
+      "parent_version": null,
+      "specifier": "==2.2.3",
+      "marker": null
+    },
+    {
+      "parent": "flask",
+      "parent_version": "2.2.5",
+      "specifier": ">=2.2.2",
+      "marker": null
+    }
+  ],
+  "adjacency": null,
+  "most_depended_on": [],
+  "evidence": [
+    {
+      "source": "uv",
+      "detail": "12 packages, 22 edges",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "pyproject",
+      "detail": "<project> (requirements.txt) requires werkzeug==2.2.3",
+      "ref": null
+    },
+    {
+      "source": "pypi",
+      "detail": "flask requires werkzeug>=2.2.2",
+      "ref": "flask==2.2.5"
+    }
+  ]
+}

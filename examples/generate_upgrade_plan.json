@@ -1,0 +1,177 @@
+{
+  "summary": "5 direct dependencies are outdated; 5 can be upgraded together in 3 step(s), changing 0 other package(s). 0 cannot move yet.",
+  "compatibility": {
+    "dependency": "compatible",
+    "application": "untested",
+    "note": "The plan is resolver-verified. Application compatibility needs check_breaking_changes and validate_upgrade."
+  },
+  "steps": [
+    {
+      "order": 1,
+      "packages": {
+        "idna": "3.22",
+        "requests": "2.34.2",
+        "urllib3": "1.26.20"
+      },
+      "bumps": {
+        "idna": "minor",
+        "requests": "minor",
+        "urllib3": "patch"
+      },
+      "risk": "low",
+      "rationale": "Patch and minor upgrades that resolve together. Semantic versioning suggests no breaking changes, but run validate_upgrade to confirm.",
+      "unrequested_changes": 0,
+      "manifest_edits": [
+        {
+          "file": "requirements.txt",
+          "package": "idna",
+          "current": "idna==3.4",
+          "required": "idna==3.22",
+          "reason": "declared '==3.4' does not allow 3.22"
+        },
+        {
+          "file": "requirements.txt",
+          "package": "requests",
+          "current": "requests>=2.28,<2.30",
+          "required": "requests>=2.34.2",
+          "reason": "declared '<2.30,>=2.28' does not allow 2.34.2"
+        },
+        {
+          "file": "requirements.txt",
+          "package": "urllib3",
+          "current": "urllib3==1.26.18",
+          "required": "urllib3==1.26.20",
+          "reason": "declared '==1.26.18' does not allow 1.26.20"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "packages": {
+        "certifi": "2026.11.20"
+      },
+      "bumps": {
+        "certifi": "major"
+      },
+      "risk": "medium",
+      "rationale": "Major upgrade of certifi: run check_breaking_changes and validate_upgrade before applying. Kept as its own step so a failure is easy to isolate.",
+      "unrequested_changes": 0,
+      "manifest_edits": [
+        {
+          "file": "requirements.txt",
+          "package": "certifi",
+          "current": "certifi==2023.7.22",
+          "required": "certifi==2026.11.20",
+          "reason": "declared '==2023.7.22' does not allow 2026.11.20"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "packages": {
+        "charset-normalizer": "3.5.3"
+      },
+      "bumps": {
+        "charset-normalizer": "major"
+      },
+      "risk": "medium",
+      "rationale": "Major upgrade of charset-normalizer: run check_breaking_changes and validate_upgrade before applying. Kept as its own step so a failure is easy to isolate.",
+      "unrequested_changes": 0,
+      "manifest_edits": [
+        {
+          "file": "requirements.txt",
+          "package": "charset-normalizer",
+          "current": "charset-normalizer==2.0.12",
+          "required": "charset-normalizer==3.5.3",
+          "reason": "declared '==2.0.12' does not allow 3.5.3"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "package": "urllib3",
+      "current": "1.26.18",
+      "latest": "2.8.1",
+      "best_compatible": "1.26.20",
+      "reason": "latest 2.8.1 conflicts; planning 1.26.20 instead"
+    }
+  ],
+  "combined_changes": [
+    {
+      "name": "certifi",
+      "before": "2023.7.22",
+      "after": "2026.11.20",
+      "kind": "upgrade",
+      "bump": "major",
+      "requested": true
+    },
+    {
+      "name": "charset-normalizer",
+      "before": "2.0.12",
+      "after": "3.5.3",
+      "kind": "upgrade",
+      "bump": "major",
+      "requested": true
+    },
+    {
+      "name": "idna",
+      "before": "3.4",
+      "after": "3.22",
+      "kind": "upgrade",
+      "bump": "minor",
+      "requested": true
+    },
+    {
+      "name": "requests",
+      "before": "2.29.0",
+      "after": "2.34.2",
+      "kind": "upgrade",
+      "bump": "minor",
+      "requested": true
+    },
+    {
+      "name": "urllib3",
+      "before": "1.26.18",
+      "after": "1.26.20",
+      "kind": "upgrade",
+      "bump": "patch",
+      "requested": true
+    }
+  ],
+  "unrequested_changes": 0,
+  "up_to_date": [],
+  "next_steps": [
+    "check_breaking_changes for certifi",
+    "check_breaking_changes for charset-normalizer",
+    "validate_upgrade with the step's packages before applying it."
+  ],
+  "evidence": [
+    {
+      "source": "uv",
+      "detail": "certifi==2026.11.20 resolves alone, 0 other change(s)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "charset-normalizer==3.5.3 resolves alone, 0 other change(s)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "idna==3.22 resolves alone, 0 other change(s)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "requests==2.34.2 resolves alone, 0 other change(s)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "urllib3==1.26.20 resolves alone, 0 other change(s)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,35 @@
+{
+  "summary": "Approval required. Show these actions to the user; if they agree, call validate_upgrade again with the same arguments and approval_token.",
+  "status": "approval_required",
+  "approval_token": "1797592064.684c4e0fe0d2b7bb.d2ab76b7435f31bdb87f2f737e046def",
+  "approval_expires_at": "2026-12-18T11:07:44+00:00",
+  "actions": [
+    "Copy the project (3 files, 0.0 MB, excluding .git, venvs and build output) into two temporary directories; the original is not modified.",
+    "Create two isolated environments (venv) and install 2 baseline and 2 upgraded packages with uv from your configured index.",
+    "Install pytest into each environment if it is missing.",
+    "Run `python -m pytest -q` in each (timeout 900s each). This executes the project's test code.",
+    "Delete the temporary directories afterwards."
+  ],
+  "compatibility": {
+    "dependency": "compatible",
+    "application": "untested",
+    "note": ""
+  },
+  "baseline": null,
+  "upgraded": null,
+  "newly_failing": [],
+  "newly_passing": [],
+  "still_failing": [],
+  "changes": [
+    {
+      "name": "packaging",
+      "before": "21.3",
+      "after": "22.0",
+      "kind": "upgrade",
+      "bump": "major",
+      "requested": true
+    }
+  ],
+  "evidence": [],
+  "warnings": []
+}

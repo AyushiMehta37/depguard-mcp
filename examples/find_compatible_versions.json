@@ -1,0 +1,76 @@
+{
+  "summary": "Newest compatible urllib3 is 1.26.20 (current 1.26.18, latest 2.8.1). 2.8.1 is blocked: Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27.",
+  "package": "urllib3",
+  "current": "1.26.18",
+  "latest": "2.8.1",
+  "latest_compatible": "1.26.20",
+  "latest_within_declared": "1.26.18",
+  "hold_others": false,
+  "checks": [
+    {
+      "version": "2.8.1",
+      "compatible": false,
+      "reason": "Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27."
+    },
+    {
+      "version": "2.2.1",
+      "compatible": false,
+      "reason": "Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27."
+    },
+    {
+      "version": "2.0.4",
+      "compatible": false,
+      "reason": "Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27."
+    },
+    {
+      "version": "1.26.20",
+      "compatible": true,
+      "reason": "resolves"
+    },
+    {
+      "version": "2.0.2",
+      "compatible": false,
+      "reason": "Because requests>=2.28.0,<=2.29.0 depends on urllib3>=1.21.1,<1.27 and you require requests>=2.28,<2.30, we can conclude that you require urllib3>=1.21.1,<1.27."
+    }
+  ],
+  "compatibility": {
+    "dependency": "compatible",
+    "application": "untested",
+    "note": "Verified by the resolver only."
+  },
+  "evidence": [
+    {
+      "source": "pypi",
+      "detail": "98 candidate releases of urllib3",
+      "ref": "https://pypi.org/pypi/urllib3/json"
+    },
+    {
+      "source": "uv",
+      "detail": "resolved in 0.056s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "resolved in 0.036s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "resolved in 0.038s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "resolved in 0.039s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    },
+    {
+      "source": "uv",
+      "detail": "resolved in 0.055s (cached)",
+      "ref": "uv pip compile requirements.in -o requirements.txt --universal --annotation-style line --no-header --no-progress --quiet"
+    }
+  ],
+  "warnings": [
+    "Search assumes newer versions are at least as hard to resolve as older ones; the versions listed in checks are verified."
+  ]
+}

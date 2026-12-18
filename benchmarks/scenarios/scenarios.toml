@@ -1,0 +1,79 @@
+# Controlled scenarios with labelled expectations. Projects are under tests/fixtures.
+# kind = "check"   -> expect_conflict (bool)
+# kind = "find"    -> expect_compatible_prefix (str)
+# kind = "breaking"-> expect_symbol (str)
+
+[[scenario]]
+id = "flask3-needs-werkzeug3"
+project = "req_flask"
+kind = "check"
+package = "flask"
+version = "3.0.0"
+expect_conflict = false
+
+[[scenario]]
+id = "flask3-held-pins"
+project = "req_flask"
+kind = "check"
+package = "flask"
+version = "3.0.0"
+hold_others = true
+expect_conflict = true
+
+[[scenario]]
+id = "urllib3-2-capped-by-requests-range"
+project = "req_conflict"
+kind = "check"
+package = "urllib3"
+version = "2.0.0"
+expect_conflict = true
+
+[[scenario]]
+id = "urllib3-patch-within-1.26"
+project = "req_conflict"
+kind = "check"
+package = "urllib3"
+version = "1.26.20"
+expect_conflict = false
+
+[[scenario]]
+id = "newest-urllib3-under-requests-cap"
+project = "req_conflict"
+kind = "find"
+package = "urllib3"
+expect_compatible_prefix = "1.26."
+
+[[scenario]]
+id = "uv-project-flask3"
+project = "uv_demo"
+kind = "check"
+package = "flask"
+version = "3.0.0"
+expect_conflict = false
+
+[[scenario]]
+id = "uv-project-werkzeug-below-flask-floor"
+project = "uv_demo"
+kind = "check"
+package = "werkzeug"
+version = "2.2.3"
+hold_others = true
+expect_conflict = true
+
+[[scenario]]
+id = "packaging22-drops-legacyversion"
+project = "pkg_regression"
+kind = "breaking"
+package = "packaging"
+from_version = "21.3"
+version = "22.0"
+expect_symbol = "packaging.version.LegacyVersion"
+
+[[scenario]]
+id = "werkzeug3-drops-url-quote"
+project = "req_flask"
+kind = "breaking"
+package = "werkzeug"
+from_version = "2.2.3"
+version = "3.0.0"
+expect_symbol = "werkzeug.urls.url_quote"
