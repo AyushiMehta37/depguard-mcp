@@ -41,7 +41,8 @@ jobs:
 
   scenarios:
     # Real PyPI metadata and uv resolution for the controlled conflict scenarios.
-    needs: unit
+    # Starts after lint, not after the unit matrix, so a slow macOS queue cannot hold it up.
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
